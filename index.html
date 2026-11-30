@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GitVibe — Instant GitHub Bento Profiler &amp; AI Roaster</title>
+<meta name="description" content="Turn any GitHub username into a stunning Bento profile with an AI roast, recruiter pitch and code aura. Built for NexBuildOn DevSpotlight — Edition 01." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'system-ui', 'sans-serif'],
+          mono: ['JetBrains Mono', 'ui-monospace', 'monospace']
+        }
+      }
+    }
+  };
+</script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<style>
+  html, body { background: #07090E; }
+  body { font-family: 'Inter', system-ui, sans-serif; color: #e6edf6; -webkit-font-smoothing: antialiased; }
+  ::selection { background: rgba(0,240,255,.3); color: #fff; }
+  ::-webkit-scrollbar { width: 10px; }
+  ::-webkit-scrollbar-track { background: #07090E; }
+  ::-webkit-scrollbar-thumb { background: #1b2433; border-radius: 99px; border: 2px solid #07090E; }
+
+  /* Ambient background */
+  .mesh {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(900px 520px at 12% -6%, rgba(0,240,255,.15), transparent 60%),
+      radial-gradient(820px 620px at 92% 8%, rgba(37,99,235,.22), transparent 60%),
+      radial-gradient(760px 520px at 50% 112%, rgba(0,240,255,.09), transparent 60%);
+  }
+  .grid-lines {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 15%, transparent 70%);
+            mask-image: radial-gradient(ellipse at 50% 0%, #000 15%, transparent 70%);
+  }
+  .orb { position: fixed; z-index: 0; border-radius: 9999px; pointer-events: none; filter: blur(80px); opacity: .35; animation: floaty 14s ease-in-out infinite; }
+
+  @keyframes floaty { 0%,100% { transform: translate3d(0,0,0) } 50% { transform: translate3d(30px,-40px,0) } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(18px) scale(.985) } to { opacity: 1; transform: none } }
+  @keyframes shimmer { 0% { background-position: 200% 0 } 100% { background-position: -200% 0 } }
+  @keyframes blink { 50% { opacity: 0 } }
+  @keyframes pillGlow { 0%,100% { box-shadow: 0 0 0 1px rgba(0,240,255,.35), 0 0 24px rgba(0,240,255,.25), inset 0 0 18px rgba(0,240,255,.08) } 50% { box-shadow: 0 0 0 1px rgba(0,240,255,.6), 0 0 46px rgba(0,240,255,.45), inset 0 0 26px rgba(0,240,255,.14) } }
+  @keyframes ringPulse { 0%,100% { box-shadow: 0 0 0 6px rgba(0,240,255,.08), 0 0 34px rgba(0,240,255,.4) } 50% { box-shadow: 0 0 0 10px rgba(0,240,255,.05), 0 0 56px rgba(37,99,235,.6) } }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(30px) scale(.96) } to { opacity: 1; transform: none } }
+  @keyframes modalIn { from { opacity: 0; transform: translateY(20px) scale(.97) } to { opacity: 1; transform: none } }
+  @keyframes spin { to { transform: rotate(360deg) } }
+
+  .reveal { opacity: 0; animation: fadeUp .75s cubic-bezier(.2,.8,.2,1) forwards; }
+  .skeleton { background: linear-gradient(90deg, rgba(255,255,255,.04) 25%, rgba(255,255,255,.1) 50%, rgba(255,255,255,.04) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: 14px; }
+  .hero-pill { animation: pillGlow 3.2s ease-in-out infinite; background: linear-gradient(90deg, rgba(0,240,255,.10), rgba(37,99,235,.14)); }
+  .cursor::after { content: '▍'; color: #00F0FF; animation: blink 1s steps(2) infinite; margin-left: 2px; }
+  .spin { animation: spin .8s linear infinite; }
+
+  .title-grad { background: linear-gradient(100deg, #ffffff 10%, #00F0FF 45%, #2563EB 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* Cards */
+  .card { position: relative; overflow: hidden; border-radius: 1.5rem; transition: transform .35s cubic-bezier(.2,.8,.2,1), border-color .3s, box-shadow .3s; }
+  .card::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity .3s; pointer-events: none;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(0,240,255,.10), transparent 45%);
+  }
+  .card:hover { transform: translateY(-3px); border-color: rgba(0,240,255,.3); box-shadow: 0 24px 60px -24px rgba(0,240,255,.28); }
+  .card:hover::before { opacity: 1; }
+
+  .avatar-ring { padding: 4px; border-radius: 9999px; background: linear-gradient(135deg, #00F0FF, #2563EB); animation: ringPulse 3.5s ease-in-out infinite; }
+
+  .export-frame {
+    background-color: #07090E;
+    background-image:
+      radial-gradient(700px 360px at 8% 0%, rgba(0,240,255,.12), transparent 65%),
+      radial-gradient(700px 420px at 100% 10%, rgba(37,99,235,.18), transparent 65%),
+      radial-gradient(600px 360px at 50% 100%, rgba(0,240,255,.07), transparent 65%);
+  }
+
+  .tab-btn { transition: all .25s; }
+  .tab-btn.active { background: linear-gradient(90deg, rgba(0,240,255,.16), rgba(37,99,235,.2)); border-color: rgba(0,240,255,.45); color: #bff9ff; box-shadow: 0 0 24px -6px rgba(0,240,255,.5); }
+  .preset-pill.active { border-color: rgba(0,240,255,.6); background: rgba(0,240,255,.12); color: #bff9ff; }
+
+  .btn-primary { background: linear-gradient(90deg, #00F0FF, #2563EB); color: #04121a; box-shadow: 0 10px 40px -10px rgba(0,240,255,.65); transition: transform .2s, box-shadow .3s, filter .2s; }
+  .btn-primary:hover { transform: translateY(-1px) scale(1.02); box-shadow: 0 14px 50px -8px rgba(0,240,255,.85); filter: brightness(1.08); }
+  .btn-primary:active { transform: scale(.98); }
+  .btn-primary:disabled { opacity: .7; cursor: wait; }
+  .btn-ghost { transition: all .2s; }
+  .btn-ghost:hover { background: rgba(255,255,255,.08); border-color: rgba(0,240,255,.4); transform: translateY(-1px); }
+</style>
+</head>
+
+<body class="min-h-screen relative overflow-x-hidden">
+  <div class="mesh"></div>
+  <div class="grid-lines"></div>
+  <div class="orb" style="width:340px;height:340px;left:-80px;top:260px;background:#00F0FF;"></div>
+  <div class="orb" style="width:420px;height:420px;right:-120px;top:520px;background:#2563EB;animation-delay:-6s;"></div>
+
+  <div class="relative z-10">
+    <!-- NAV -->
+    <header class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 flex items-center justify-between">
+      <a href="#" class="flex items-center gap-2.5 group">
+        <span class="w-9 h-9 rounded-xl grid place-items-center" style="background:linear-gradient(135deg,#00F0FF,#2563EB);box-shadow:0 0 24px rgba(0,240,255,.5)">
+          <i data-lucide="git-branch" class="w-5 h-5 text-[#04121a]"></i>
+        </span>
+        <span class="font-extrabold text-lg tracking-tight text-white">Git<span class="text-cyan-300">Vibe</span></span>
+      </a>
+      <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="btn-ghost inline-flex items-center gap-2 text-xs font-mono text-slate-300 backdrop-blur-xl bg-white/[0.03] border border-white/10 rounded-full px-3.5 py-2">
+        <i data-lucide="github" class="w-4 h-4"></i> Powered by GitHub API
+      </a>
+    </header>
+
+    <!-- HERO -->
+    <section class="max-w-4xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 text-center">
+      <div class="reveal inline-flex flex-col sm:flex-row items-center gap-x-3 gap-y-1 hero-pill rounded-full px-5 py-2.5 border border-cyan-300/30">
+        <span class="text-sm sm:text-[15px] font-semibold text-cyan-100">✨ Built for NexBuildOn DevSpotlight — Edition 01</span>
+        <span class="hidden sm:block w-1 h-1 rounded-full bg-cyan-300/70"></span>
+        <span class="text-xs sm:text-[13px] font-mono uppercase tracking-[.18em] text-cyan-300">Build. Connect. Innovate.</span>
+      </div>
+
+      <h1 class="reveal mt-8 text-5xl sm:text-7xl font-black tracking-tight leading-[1.02]" style="animation-delay:.08s">
+        <span class="title-grad">GitVibe</span>
+      </h1>
+      <p class="reveal mt-4 text-lg sm:text-2xl font-semibold text-white/90" style="animation-delay:.14s">Instant GitHub Bento Profiler &amp; AI Roaster</p>
+      <p class="reveal mt-3 text-sm sm:text-base text-slate-400 max-w-2xl mx-auto" style="animation-delay:.2s">
+        Drop any GitHub username. Get a gorgeous DevWrapped bento, an AI roast, a recruiter pitch, your code aura — and a shareable PNG. No sign-up. No keys. Pure vibes.
+      </p>
+
+      <form id="searchForm" class="reveal mt-9 max-w-2xl mx-auto" style="animation-delay:.26s" autocomplete="off">
+        <div class="flex flex-col sm:flex-row gap-3 p-2.5 rounded-3xl backdrop-blur-xl bg-white/[0.03] border border-white/10 focus-within:border-cyan-300/50 transition" style="box-shadow:0 20px 80px -30px rgba(0,240,255,.35)">
+          <div class="flex items-center gap-3 flex-1 px-4">
+            <i data-lucide="at-sign" class="w-5 h-5 text-cyan-300 shrink-0"></i>
+            <input id="usernameInput" type="text" placeholder="Enter a GitHub username…" spellcheck="false" maxlength="39"
+              class="w-full bg-transparent outline-none py-3.5 text-base sm:text-lg font-mono text-white placeholder:text-slate-500" />
+          </div>
+          <button id="genBtn" type="submit" class="btn-primary rounded-2xl px-6 py-3.5 font-bold text-base inline-flex items-center justify-center gap-2 whitespace-nowrap">
+            <span id="genSpin" class="hidden"><i data-lucide="loader-2" class="w-5 h-5 spin"></i></span>
+            <span id="genLabel">Generate GitVibe ⚡</span>
+          </button>
+        </div>
+      </form>
+
+      <div class="reveal mt-6 flex flex-wrap items-center justify-center gap-2.5" style="animation-delay:.32s">
+        <span class="text-xs font-mono uppercase tracking-widest text-slate-500 mr-1">Judge presets</span>
+        <button data-preset="torvalds" class="preset-pill btn-ghost font-mono text-sm px-4 py-2 rounded-full backdrop-blur-xl bg-white/[0.03] border border-white/10 text-slate-200">@torvalds</button>
+        <button data-preset="shadcn" class="preset-pill btn-ghost font-mono text-sm px-4 py-2 rounded-full backdrop-blur-xl bg-white/[0.03] border border-white/10 text-slate-200">@shadcn</button>
+        <button data-preset="sindresorhus" class="preset-pill btn-ghost font-mono text-sm px-4 py-2 rounded-full backdrop-blur-xl bg-white/[0.03] border border-white/10 text-slate-200">@sindresorhus</button>
+        <button data-preset="gaearon" class="preset-pill btn-ghost font-mono text-sm px-4 py-2 rounded-full backdrop-blur-xl bg-white/[0.03] border border-white/10 text-slate-200">@gaearon</button>
+      </div>
+
+      <div class="reveal mt-5" style="animation-delay:.38s">
+        <button id="demoBtn" class="btn-ghost inline-flex items-center gap-2 text-sm font-semibold px-5 py-2.5 rounded-full border border-cyan-300/30 text-cyan-200 bg-cyan-300/[0.06]">
+          🚀 Launch Instant Demo
+        </button>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section id="results" class="max-w-7xl mx-auto px-4 sm:px-6 pt-14 pb-10 scroll-mt-6">
+      <!-- Action bar -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+        <div class="flex flex-wrap items-center gap-3 min-h-[40px]" id="statusBar">
+          <span class="text-sm text-slate-400 font-mono">Loading profile…</span>
+        </div>
+        <div class="flex flex-wrap gap-2.5">
+          <button id="btnExport" class="btn-primary rounded-xl px-4 py-2.5 text-sm font-bold inline-flex items-center gap-2">
+            <i data-lucide="camera" class="w-4 h-4"></i> <span>📸 Download Bento Card (PNG)</span>
+          </button>
+          <button id="btnBattle" class="btn-ghost rounded-xl px-4 py-2.5 text-sm font-semibold inline-flex items-center gap-2 backdrop-blur-xl bg-white/[0.03] border border-white/10 text-white">
+            <i data-lucide="swords" class="w-4 h-4 text-cyan-300"></i> ⚔️ Compare / Battle Mode
+          </button>
+          <button id="btnShare" class="btn-ghost rounded-xl px-4 py-2.5 text-sm font-semibold inline-flex items-center gap-2 backdrop-blur-xl bg-white/[0.03] border border-white/10 text-white">
+            <i data-lucide="share-2" class="w-4 h-4 text-cyan-300"></i> Copy share link
+          </button>
+        </div>
+      </div>
+
+      <!-- Export frame -->
+      <div id="bentoExport" class="export-frame rounded-[2rem] p-4 sm:p-6 border border-white/10">
+        <div class="flex items-center justify-between mb-4 px-1">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg grid place-items-center" style="background:linear-gradient(135deg,#00F0FF,#2563EB)"><i data-lucide="git-branch" class="w-4 h-4 text-[#04121a]"></i></span>
+            <span class="font-extrabold tracking-tight text-white">GitVibe <span class="text-cyan-300">DevWrapped</span></span>
+          </div>
+          <span id="exportDate" class="text-[11px] font-mono text-slate-500"></span>
+        </div>
+
+        <div id="bento" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5"></div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-1 mt-5 px-1 text-[11px] font-mono text-slate-500">
+          <span>✨ Built for NexBuildOn DevSpotlight — Edition 01</span>
+          <span class="text-cyan-300/80 tracking-widest uppercase">Build. Connect. Innovate.</span>
+        </div>
+      </div>
+      <p class="mt-3 text-center text-[11px] text-slate-500 font-mono">Stats computed from the 100 most recently updated public repositories (forks excluded). Language share is by repo count.</p>
+    </section>
+
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 pb-12 text-center">
+      <div class="h-px w-full bg-gradient-to-r from-transparent via-white/10 to-transparent mb-6"></div>
+      <p class="text-sm text-slate-400">Crafted with ⚡ for <span class="text-cyan-300 font-semibold">NexBuildOn DevSpotlight — Edition 01</span></p>
+      <p class="text-xs font-mono uppercase tracking-[.25em] text-slate-600 mt-2">Build. Connect. Innovate.</p>
+    </footer>
+  </div>
+
+  <!-- BATTLE MODAL -->
+  <div id="battleModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div id="battleBackdrop" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+    <div class="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl border border-white/10 p-6 sm:p-8" style="background:rgba(11,15,23,.94);box-shadow:0 40px 120px -20px rgba(0,240,255,.25);animation:modalIn .35s cubic-bezier(.2,.8,.2,1)">
+      <button id="battleClose" class="absolute top-4 right-4 w-9 h-9 grid place-items-center rounded-full border border-white/10 hover:bg-white/10 transition" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button>
+      <div class="flex items-center gap-3">
+        <span class="text-3xl">⚔️</span>
+        <div>
+          <h3 class="text-2xl font-extrabold text-white tracking-tight">Battle Mode</h3>
+          <p class="text-sm text-slate-400">Pit the current profile against a rival. Winner takes the bragging rights.</p>
+        </div>
+      </div>
+      <form id="battleForm" class="mt-6 flex flex-col sm:flex-row gap-3" autocomplete="off">
+        <div class="flex items-center gap-3 flex-1 rounded-2xl bg-white/[0.04] border border-white/10 focus-within:border-cyan-300/50 px-4">
+          <i data-lucide="at-sign" class="w-4 h-4 text-cyan-300"></i>
+          <input id="battleInput" type="text" placeholder="Rival's GitHub username" maxlength="39" spellcheck="false" class="w-full bg-transparent outline-none py-3 font-mono text-white placeholder:text-slate-500" />
+        </div>
+        <button id="battleGo" type="submit" class="btn-primary rounded-2xl px-5 py-3 font-bold inline-flex items-center justify-center gap-2">
+          <span id="battleGoLabel">Fight! 🥊</span>
+        </button>
+      </form>
+      <div id="battleQuick" class="mt-3 flex flex-wrap gap-2"></div>
+      <div id="battleResult" class="mt-6"></div>
+    </div>
+  </div>
+
+  <!-- TOASTS -->
+  <div id="toasts" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2.5 w-[calc(100%-2.5rem)] sm:w-96 pointer-events-none" aria-live="polite"></div>
+
+<script>
+/* =========================================================================
+   GitVibe — Instant GitHub Bento Profiler & AI Roaster
+   ========================================================================= */
+'use strict';
+
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const GLASS = 'backdrop-blur-xl bg-white/[0.03] border border-white/10';
+const PRESET_LIST = ['torvalds', 'shadcn', 'sindresorhus', 'gaearon'];
+
+const fmt = n => {
+  n = Number(n) || 0;
+  if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+  if (n >= 1e5) return Math.round(n / 1e3) + 'K';
+  if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+  return String(Math.round(n));
+};
+const full = n => (Number(n) || 0).toLocaleString('en-US');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* Deterministic RNG helpers */
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
+
+/* Global state */
+const state = {
+  current: null,        // { p, stats }
+  mode: 'roast',
+  vibe: {},             // cached outputs per mode
+  pending: {},          // in-flight AI requests per mode
+  nonce: {},
+  busy: false,
+  typeToken: 0,
+  typing: null,
+  liveCache: new Map()
+};
+
+/* =========================================================================
+   TOASTS
+   ========================================================================= */
+function toast(msg, type = 'info', ms = 3600) {
+  const cfg = {
+    success: { icon: 'check', c: 'rgba(52,211,153,.5)', t: '#6ee7b7' },
+    error:   { icon: 'alert-triangle', c: 'rgba(248,113,113,.5)', t: '#fca5a5' },
+    warn:    { icon: 'wifi-off', c: 'rgba(251,191,36,.5)', t: '#fcd34d' },
+    info:    { icon: 'info', c: 'rgba(0,240,255,.45)', t: '#67e8f9' }
+  }[type] || {};
+  const el = document.createElement('div');
+  el.className = 'pointer-events-auto flex items-start gap-3 rounded-2xl px-4 py-3 backdrop-blur-xl text-sm text-slate-100';
+  el.style.cssText = `background:rgba(11,15,23,.92);border:1px solid ${cfg.c};box-shadow:0 14px 40px -12px ${cfg.c};animation:toastIn .4s cubic-bezier(.2,.8,.2,1);transition:all .35s;`;
+  el.innerHTML = `<span style="color:${cfg.t}" class="mt-0.5 shrink-0"><i data-lucide="${cfg.icon}" class="w-4 h-4"></i></span><span class="leading-snug">${esc(msg)}</span>`;
+  $('#toasts').appendChild(el);
+  lucide.createIcons();
+  setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateX(30px)'; setTimeout(() => el.remove(), 350); }, ms);
+}
+
+async function copyToClipboard(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy'); ta.remove(); return ok;
+    } catch (_) { return false; }
+  }
+}
+
+/* =========================================================================
+   LANGUAGE COLORS
+   ========================================================================= */
+const LANG_COLORS = {
+  JavaScript: '#f1e05a', TypeScript: '#3b82f6', Python: '#4f8bd6', C: '#9aa4b8', 'C++': '#f34b7d', 'C#': '#b36bb0',
+  Java: '#d9902b', Go: '#00ADD8', Rust: '#dea584', Ruby: '#e0457b', PHP: '#8892d6', HTML: '#e34c26', CSS: '#8b6bd6',
+  Shell: '#89e051', Swift: '#F05138', Kotlin: '#A97BFF', Vue: '#41b883', Dart: '#00B4AB', Lua: '#6b7cff', Svelte: '#ff3e00',
+  OpenSCAD: '#e5cd45', MDX: '#fcb32c', 'Jupyter Notebook': '#DA5B0B', Scala: '#dc322f', Elixir: '#8e6bb0', Haskell: '#8f7bb8'
+};
+const langColor = n => LANG_COLORS[n] || `hsl(${hashStr(n) % 360} 70% 62%)`;
+
+/* =========================================================================
+   MOCK / FALLBACK DATA
+   ========================================================================= */
+const PRESETS = {
+  torvalds: {
+    login: 'torvalds', id: 1024025, name: 'Linus Torvalds', bio: null, location: 'Portland, OR', company: 'Linux Foundation',
+    followers: 245000, following: 0, public_repos: 7, created: '2011-09-03T15:26:22Z', night: false,
+    heroes: [
+      ['linux', 'C', 198000, 57000, 'Linux kernel source tree'],
+      ['uemacs', 'C', 1700, 350, "Linus's modified version of MicroEMACS"],
+      ['GuitarPedal', 'C', 1100, 150, 'Random guitar effects pedal experiments'],
+      ['pesconvert', 'C', 620, 80, 'Convert PES embroidery files to SVG'],
+      ['test-tlb', 'C', 330, 70, 'Stupid memory latency and TLB tester'],
+      ['1590A', 'OpenSCAD', 290, 45, 'Guitar pedal enclosure models']
+    ],
+    fill: 0, fillStars: 0, langs: ['C']
+  },
+  shadcn: {
+    login: 'shadcn', id: 124599, name: 'shadcn', bio: 'building ui.shadcn.com', location: 'Internet', company: '@vercel',
+    followers: 92000, following: 54, public_repos: 79, created: '2009-09-27T10:12:00Z', night: false,
+    heroes: [
+      ['ui', 'TypeScript', 99000, 6500, 'A set of beautifully-designed, accessible components and a code distribution platform. Works with your favorite frameworks.'],
+      ['taxonomy', 'TypeScript', 18500, 2300, 'An open source application built using the new router, server components and everything new in Next.js.'],
+      ['dashboard-starter', 'TypeScript', 1900, 420, 'A modern dashboard starter built with Next.js, Tailwind CSS and Radix UI.'],
+      ['ui-docs', 'MDX', 1200, 140, 'Source of the documentation site for the component library.'],
+      ['registry-template', 'JavaScript', 800, 90, 'Starter template for publishing your own component registry.']
+    ],
+    fill: 16, fillStars: 450, langs: ['TypeScript', 'JavaScript', 'CSS', 'Shell', 'HTML']
+  },
+  sindresorhus: {
+    login: 'sindresorhus', id: 170270, name: 'Sindre Sorhus', bio: 'Full-time open-sourcerer. Makes macOS apps and Node.js packages.', location: 'Earth', company: null,
+    followers: 78000, following: 49, public_repos: 1100, created: '2009-12-20T08:00:00Z', night: false,
+    heroes: [
+      ['awesome', 'Shell', 330000, 30000, 'Awesome lists about all kinds of interesting topics'],
+      ['awesome-nodejs', 'JavaScript', 59000, 7000, 'Delightful Node.js packages and resources'],
+      ['type-fest', 'TypeScript', 15000, 550, 'A collection of essential TypeScript types'],
+      ['got', 'TypeScript', 14500, 950, 'Human-friendly and powerful HTTP request library for Node.js'],
+      ['ky', 'TypeScript', 13000, 400, 'Tiny & elegant JavaScript HTTP client based on the Fetch API'],
+      ['execa', 'JavaScript', 7000, 220, 'Process execution for humans']
+    ],
+    fill: 26, fillStars: 3000, langs: ['JavaScript', 'TypeScript', 'Swift', 'Shell']
+  },
+  gaearon: {
+    login: 'gaearon', id: 810438, name: 'dan', bio: 'Working on @reactjs. Co-creator of Redux and Create React App. Writing at overreacted.io', location: 'London, UK', company: '@reactjs',
+    followers: 91000, following: 171, public_repos: 262, created: '2011-05-25T09:30:00Z', night: true,
+    heroes: [
+      ['react-hot-loader', 'JavaScript', 12000, 800, 'Tweak React components in real time. (Deprecated: use Fast Refresh instead.)'],
+      ['overreacted.io', 'JavaScript', 7200, 1900, 'Personal blog by Dan Abramov.'],
+      ['react-hot-boilerplate', 'JavaScript', 4900, 700, 'Minimal React Hot Loader example'],
+      ['react-transform-boilerplate', 'JavaScript', 2900, 560, 'A new Webpack boilerplate with hot reloading React components.'],
+      ['react-deep-force-update', 'JavaScript', 600, 40, 'Force-updates the React component tree recursively.']
+    ],
+    fill: 20, fillStars: 500, langs: ['JavaScript', 'TypeScript', 'HTML']
+  }
+};
+
+const LANG_POOL = ['JavaScript', 'TypeScript', 'Python', 'Go', 'Rust', 'C++', 'Java', 'Ruby', 'Shell', 'HTML', 'CSS', 'Kotlin', 'Swift', 'C', 'PHP', 'Vue'];
+const ADJ  = ['quantum', 'neon', 'turbo', 'pixel', 'zen', 'hyper', 'lunar', 'atomic', 'cyber', 'vapor', 'nova', 'rapid', 'silent', 'cosmic'];
+const NOUN = ['forge', 'kit', 'engine', 'hub', 'lab', 'flow', 'stack', 'pilot', 'scope', 'core', 'bridge', 'works', 'deck', 'sync'];
+const DESCS = [
+  'A fast, minimal toolkit for building delightful developer experiences.',
+  'Experimental playground for ideas that probably should have been a gist.',
+  'Lightweight utility library with zero dependencies and strong opinions.',
+  'My take on a modern starter template — batteries included.',
+  'CLI tool that automates the boring parts of my workflow.',
+  'Dashboard prototype with real-time data and slick animations.',
+  'Dotfiles, configs, and other things I refuse to set up twice.',
+  'Learning in public: notes, demos and half-finished experiments.',
+  'Tiny API wrapper with typed responses and sane defaults.'
+];
+const BIOS = [
+  'Building things for the web. Coffee-powered. 🚀', 'Software engineer · open-source enthusiast · lifelong learner.',
+  'I turn caffeine into commits.', 'Full-stack dev. Occasional blogger. Perpetual tinkerer.',
+  'Shipping side projects at 2 AM since forever.', 'Making computers do useful (and useless) things.',
+  null, 'Code, coffee, repeat. 🌙'
+];
+const LOCATIONS = ['San Francisco, CA', 'Berlin, Germany', 'Bengaluru, India', 'London, UK', 'Toronto, Canada', 'Lagos, Nigeria', 'Tokyo, Japan', 'Remote 🌍', null];
+
+function genRepos(seed, count, langs, maxStars, login, night) {
+  const r = rng(seed ^ 0x9e3779b9);
+  const out = [], used = new Set();
+  for (let i = 0; i < count; i++) {
+    let name, guard = 0;
+    do { name = `${pick(r, ADJ)}-${pick(r, NOUN)}`; if (++guard > 50) name += '-' + i; } while (used.has(name));
+    used.add(name);
+    const stars = Math.floor(Math.pow(r(), 3.2) * maxStars);
+    const forks = Math.floor(stars * (0.08 + r() * 0.2));
+    const d = new Date(Date.now() - Math.floor(r() * r() * 420 + 1) * 864e5);
+    const hour = night ? (r() < 0.7 ? Math.floor(r() * 5) : Math.floor(r() * 24)) : 5 + Math.floor(r() * 19);
+    d.setUTCHours(hour, Math.floor(r() * 60));
+    out.push({
+      name, description: r() < 0.82 ? pick(r, DESCS) : null, language: r() < 0.94 ? pick(r, langs) : null,
+      stargazers_count: stars, forks_count: forks, html_url: `https://github.com/${login}/${name}`,
+      pushed_at: d.toISOString(), fork: false, topics: r() < 0.5 ? ['dev'] : [], homepage: null
+    });
+  }
+  return out;
+}
+
+function buildMock(username) {
+  const key = username.toLowerCase();
+  const preset = PRESETS[key];
+  const seed = hashStr(key);
+  const r = rng(seed);
+
+  if (preset) {
+    const hr = () => preset.night ? Math.floor(r() * 5) : 6 + Math.floor(r() * 16);
+    const heroes = preset.heroes.map(([name, language, stars, forks, desc]) => {
+      const d = new Date(Date.now() - Math.floor(1 + r() * 60) * 864e5);
+      d.setUTCHours(hr(), Math.floor(r() * 60));
+      return { name, description: desc, language, stargazers_count: stars, forks_count: forks, html_url: `https://github.com/${preset.login}/${name}`, pushed_at: d.toISOString(), fork: false, topics: ['open-source'], homepage: null };
+    });
+    const filler = genRepos(seed, preset.fill, preset.langs, preset.fillStars, preset.login, preset.night);
+    return {
+      login: preset.login, name: preset.name, bio: preset.bio, location: preset.location, company: preset.company,
+      avatar: `https://avatars.githubusercontent.com/u/${preset.id}?v=4&s=240`,
+      created_at: preset.created, followers: preset.followers, following: preset.following, public_repos: preset.public_repos,
+      html_url: `https://github.com/${preset.login}`, repos: [...heroes, ...filler], isMock: true, mockKind: 'snapshot'
+    };
+  }
+
+  // Generic generated profile for any typed username
+  const langs = [];
+  const pool = LANG_POOL.slice();
+  const nl = 3 + Math.floor(r() * 3);
+  for (let i = 0; i < nl; i++) langs.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+  const public_repos = Math.floor(6 + r() * 60);
+  const followers = Math.floor(8 + Math.pow(r(), 3) * 6000);
+  const maxStars = Math.floor(30 + Math.pow(r(), 2) * 2500);
+  const night = r() < 0.25;
+  const niceName = username.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const created = new Date(2011 + Math.floor(r() * 12), Math.floor(r() * 12), 1 + Math.floor(r() * 27)).toISOString();
+  return {
+    login: username, name: niceName, bio: pick(r, BIOS), location: pick(r, LOCATIONS), company: null,
+    avatar: `https://github.com/${encodeURIComponent(username)}.png?size=240`,
+    created_at: created, followers, following: Math.floor(r() * 300), public_repos,
+    html_url: `https://github.com/${username}`,
+    repos: genRepos(seed, Math.min(public_repos, 40), langs, maxStars, username, night),
+    isMock: true, mockKind: 'simulated'
+  };
+}
+
+function avatarFallback(img) {
+  if (img.dataset.fb) return;
+  img.dataset.fb = '1';
+  const login = img.dataset.login || '?';
+  const ini = esc(login.slice(0, 2).toUpperCase());
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00F0FF"/><stop offset="1" stop-color="#2563EB"/></linearGradient></defs><rect width="240" height="240" fill="url(#g)"/><text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" font-family="Inter,Arial" font-weight="800" font-size="92" fill="#04121a">${ini}</text></svg>`;
+  img.removeAttribute('crossorigin');
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+/* =========================================================================
+   DATA FETCHING (with graceful fallback)
+   ========================================================================= */
+class NotFoundError extends Error {}
+
+async function fetchTimeout(url, ms = 8000) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try { return await fetch(url, { signal: ctrl.signal }); }
+  finally { clearTimeout(t); }
+}
+
+async function loadProfile(username) {
+  const key = username.toLowerCase();
+  if (state.liveCache.has(key)) return state.liveCache.get(key);
+  try {
+    const [ur, rr] = await Promise.all([
+      fetchTimeout(`https://api.github.com/users/${encodeURIComponent(username)}`),
+      fetchTimeout(`https://api.github.com/users/${encodeURIComponent(username)}/repos?per_page=100&sort=updated`)
+    ]);
+    if (ur.status === 404) throw new NotFoundError();
+    if (!ur.ok || !rr.ok) throw new Error(`GitHub API responded ${ur.status}/${rr.status}`);
+    const u = await ur.json();
+    const repos = await rr.json();
+    const av = u.avatar_url || '';
+    const p = {
+      login: u.login, name: u.name || u.login, bio: u.bio, location: u.location, company: u.company,
+      avatar: av + (av.includes('?') ? '&' : '?') + 's=240',
+      created_at: u.created_at, followers: u.followers || 0, following: u.following || 0, public_repos: u.public_repos || 0,
+      html_url: u.html_url, repos: Array.isArray(repos) ? repos : [], isMock: false
+    };
+    state.liveCache.set(key, p);
+    return p;
+  } catch (e) {
+    if (e instanceof NotFoundError) throw e;
+    console.warn('[GitVibe] Falling back to mock data:', e);
+    return buildMock(username);
+  }
+}
+
+/* =========================================================================
+   ANALYSIS
+   ========================================================================= */
+function analyze(p) {
+  const now = Date.now();
+  let own = p.repos.filter(r => !r.fork);
+  if (!own.length) own = p.repos.slice();
+
+  const stars = own.reduce((a, r) => a + (r.stargazers_count || 0), 0);
+  const forks = own.reduce((a, r) => a + (r.forks_count || 0), 0);
+
+  const lc = {};
+  own.forEach(r => { if (r.language) lc[r.language] = (lc[r.language] || 0) + 1; });
+  const lTotal = Object.values(lc).reduce((a, b) => a + b, 0);
+  const langs = Object.entries(lc).sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count, pct: lTotal ? count / lTotal * 100 : 0 }));
+
+  const sorted = own.slice().sort((a, b) => (b.stargazers_count - a.stargazers_count) || (b.forks_count - a.forks_count));
+  const top = sorted.slice(0, 3);
+
+  const years = Math.max(0.1, (now - new Date(p.created_at)) / 31557600000);
+  const active = own.filter(r => r.pushed_at && now - new Date(r.pushed_at) < 180 * 864e5).length;
+  const activity = own.length ? active / own.length : 0;
+  const docsRaw = own.length ? own.reduce((a, r) => a + (r.description ? 0.7 : 0) + (((r.topics && r.topics.length) || r.homepage) ? 0.3 : 0), 0) / own.length : 0;
+  const docs = Math.round(docsRaw * 100);
+  const night = own.length ? own.filter(r => { if (!r.pushed_at) return false; const h = new Date(r.pushed_at).getUTCHours(); return h >= 0 && h < 5; }).length / own.length : 0;
+
+  const clout = p.followers / Math.max(1, p.following);
+  const velocity = stars / Math.max(0.5, years);
+
+  const lg = (v, max) => Math.min(100, Math.log10(v + 1) / Math.log10(max + 1) * 100);
+  const parts = {
+    followers: lg(p.followers, 50000), stars: lg(stars, 50000),
+    repos: Math.min(100, p.public_repos / 50 * 100), activity: activity * 100, docs
+  };
+  const score = clamp(Math.round(parts.followers * .30 + parts.stars * .30 + parts.repos * .10 + parts.activity * .15 + parts.docs * .15), 1, 99);
+
+  // Archetype
+  const web = ['TypeScript', 'JavaScript', 'HTML', 'CSS', 'Vue', 'Svelte', 'MDX'];
+  const webShare = lTotal ? langs.filter(l => web.includes(l.name)).reduce((a, l) => a + l.count, 0) / lTotal : 0;
+  let arch;
+  if (stars >= 150000) arch = { label: '⚡ 10x Open-Source Warlord', desc: `Commands ${fmt(stars)} stars across the realm. Entire industries run on this developer's code.` };
+  else if (own.length >= 5 && night >= 0.4) arch = { label: '🌙 3 AM Bug Slayer', desc: `${Math.round(night * 100)}% of recent pushes land in the dead of night. Sleep is a deprecated feature.` };
+  else if ((langs.length >= 3 && webShare >= 0.5) || langs.length >= 5) arch = { label: '🚀 Full-Stack Architect', desc: `Fluent across ${langs.length} languages, shipping polished products from pixels to pipelines.` };
+  else if (stars >= 10000) arch = { label: '🌟 Open-Source Icon', desc: `${fmt(stars)} stars say it all — the community actively builds on this work.` };
+  else if (p.public_repos >= 40 && stars / Math.max(1, own.length) < 5) arch = { label: '📦 Repo Collector', desc: `${p.public_repos} repos and counting. Gotta commit 'em all.` };
+  else arch = { label: '🌱 Rising Builder', desc: 'Consistently shipping and levelling up. The best chapters are still unwritten.' };
+
+  return { own, stars, forks, langs, top, sorted, years, activity, docs, night, clout, velocity, score, arch, parts };
+}
+
+const tierOf = s => s >= 90 ? ['S-Tier Legend', 'Exceptional'] : s >= 75 ? ['A-Tier Elite', 'Very High'] : s >= 60 ? ['B-Tier Pro', 'High'] : s >= 40 ? ['C-Tier Rising', 'Moderate'] : ['D-Tier Seedling', 'Emerging'];
+
+/* =========================================================================
+   AI VIBE ENGINE — prompts, live AI, local deterministic fallback
+   ========================================================================= */
+function buildCtx(p, s) {
+  const t = s.top;
+  const low = s.sorted.length ? s.sorted[s.sorted.length - 1] : null;
+  return {
+    name: p.name || p.login, first: (p.name || p.login).split(' ')[0], login: p.login,
+    bio: (p.bio || '').slice(0, 160), stars: s.stars, forks: s.forks, repos: p.public_repos,
+    followers: p.followers, following: p.following, years: Math.max(1, Math.round(s.years)),
+    top: t[0] ? t[0].name : 'your-first-repo', topStars: t[0] ? t[0].stargazers_count : 0,
+    topDesc: t[0] && t[0].description ? t[0].description.slice(0, 90) : '',
+    top2: t[1] ? t[1].name : (low ? low.name : 'untitled-2'),
+    low: low ? low.name : 'untitled-1', lowStars: low ? low.stargazers_count : 0,
+    lang: s.langs[0] ? s.langs[0].name : 'mystery-meat', lang2: s.langs[1] ? s.langs[1].name : '',
+    langList: s.langs.slice(0, 3).map(l => l.name).join(', ') || 'a secret language',
+    score: s.score, docs: s.docs, archetype: s.arch.label
+  };
+}
+
+function buildPrompt(mode, c, p, s) {
+  const repoTxt = s.top.map(r => `${r.name} (${r.stargazers_count} stars, ${r.language || 'n/a'}${r.description ? ', ' + r.description.slice(0, 70) : ''})`).join('; ') || 'none';
+  const data = `Developer: ${c.name} (@${c.login}). Bio: ${c.bio || 'none'}. Followers: ${c.followers}. Public repos: ${c.repos}. Total stars: ${c.stars}. Top languages: ${c.langList}. Top repos: ${repoTxt}.`;
+  const rules = ' Plain text only, no markdown, no headings.';
+  if (mode === 'roast') return `You are a savage but affectionate stand-up comedian roasting a software developer based on their GitHub profile. Write a hilarious, brutal roast in 90-120 words. Mention their real repo names, languages and star count. No slurs, no profanity. End with one genuine compliment.${rules} ${data}`;
+  if (mode === 'pitch') return `You are an elite tech recruiter. Write a compelling cold outreach email (a Subject line, then a body under 130 words) pitching this developer to a hiring manager. Highlight concrete proof from their repos, stars and stack. Confident, warm, specific.${rules} ${data}`;
+  return `You are a mystical code oracle. Reveal this developer's "Code Aura" in 90-110 words: an aura color, an element, a spirit animal, a reading of their top repo and languages, and a short prophecy. Playful, poetic, with a few emojis.${rules} ${data}`;
+}
+
+async function aiGenerate(prompt, seed) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 4000);
+  try {
+    const res = await fetch(`https://text.pollinations.ai/${encodeURIComponent(prompt)}?seed=${seed}`, { signal: ctrl.signal });
+    if (!res.ok) throw new Error('AI status ' + res.status);
+    let txt = (await res.text()).trim();
+    if (/^\s*[\{\[]/.test(txt)) {
+      const j = JSON.parse(txt);
+      txt = (j.content || j.text || j.response || (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '').trim();
+    }
+    if (txt.length < 40) throw new Error('AI response too short');
+    return txt.slice(0, 1600);
+  } finally { clearTimeout(timer); }
+}
+
+const AURAS = {
+  JavaScript: { color: 'Electric Yellow', el: 'Lightning', animal: 'Caffeinated Raccoon', e: '⚡' },
+  TypeScript: { color: 'Royal Sapphire', el: 'Crystal', animal: 'Disciplined Owl', e: '💎' },
+  Python: { color: 'Emerald Teal', el: 'Water', animal: 'Wise Serpent', e: '🐍' },
+  C: { color: 'Obsidian Silver', el: 'Earth', animal: 'Ancient Dragon', e: '🐉' },
+  'C++': { color: 'Crimson Pink', el: 'Magma', animal: 'Iron Phoenix', e: '🔥' },
+  Go: { color: 'Cyan Mist', el: 'Wind', animal: 'Gopher Samurai', e: '🌀' },
+  Rust: { color: 'Molten Copper', el: 'Fire', animal: 'Crab Knight', e: '🦀' },
+  Java: { color: 'Amber Gold', el: 'Steam', animal: 'Enterprise Elephant', e: '☕' },
+  Ruby: { color: 'Ruby Red', el: 'Gemstone', animal: 'Velvet Fox', e: '💎' },
+  Shell: { color: 'Matrix Green', el: 'Void', animal: 'Terminal Wolf', e: '🖥️' },
+  Swift: { color: 'Sunset Orange', el: 'Air', animal: 'Swift Falcon', e: '🦅' },
+  Kotlin: { color: 'Ultraviolet', el: 'Aether', animal: 'Cosmic Koala', e: '🔮' },
+  PHP: { color: 'Indigo Dusk', el: 'Shadow', animal: 'Resilient Elephant', e: '🐘' },
+  HTML: { color: 'Ember Orange', el: 'Light', animal: 'Pixel Peacock', e: '🌅' },
+  CSS: { color: 'Prismatic Violet', el: 'Aurora', animal: 'Shapeshifting Chameleon', e: '🎨' }
+};
+
+function localGen(mode, c, nonce = 0) {
+  const R = rng(hashStr(c.login + mode) + nonce * 7919 + 1);
+  const P = arr => arr[Math.floor(R() * arr.length)];
+
+  if (mode === 'roast') {
+    const openers = [
+      `${c.first}, ${c.years} years on GitHub and ${c.repos} public repos — that's not a portfolio, that's a digital garage sale where everything is "work in progress."`,
+      `Behold @${c.login}: a developer whose commit history reads like a hostage negotiation between caffeine and ${c.lang}.`,
+      `${c.name} walked into GitHub ${c.years} years ago, looked at ${c.lang}, and said "yeah, I can make this worse in a very organized way."`,
+      `I've reviewed ${c.name}'s profile and I have one question: do you ship code, or just open tabs about shipping code?`,
+      `Breaking news: ${c.first} has ${c.repos} repos and still names projects like a toddler names goldfish.`
+    ];
+    if (c.bio) openers.push(`"${c.bio}" — a bold bio from someone whose last commit message was probably "fix stuff".`);
+    const repoJabs = [
+      `"${c.top}" has ${fmt(c.topStars)}★, meaning strangers trust it more than you trust your own test suite.`,
+      `Your crown jewel "${c.top}" carries your résumé like the one person in a group project who actually read the assignment.`,
+      `"${c.top}" sits at ${fmt(c.topStars)} stars while "${c.low}" sits at ${c.lowStars}. Range, they call it. Chaos, I call it.`,
+      `Somewhere out there, "${c.low}" is still waiting for a README, a star, and an apology.`,
+      `"${c.top}" is great. "${c.top2}"... exists. And that's the nicest thing I can say about it.`
+    ];
+    const langJabs = [
+      `${c.lang} as the main language? Bold. Your linter has filed for emotional damages.`,
+      `${c.lang}${c.lang2 ? ' and ' + c.lang2 : ''} — a tech stack chosen the way people pick haircuts: confidently, and with zero feedback.`,
+      `Writing ${c.lang} all day explains the vibe: 90% confidence, 10% stack traces.`,
+      `Every ${c.lang} repo you own is just "git init" with extra anxiety.`,
+      `Your ${c.lang} code probably has more TODOs than a startup has pivots.`
+    ];
+    const statJabs = c.stars >= 1000 ? [
+      `${fmt(c.stars)} stars and ${fmt(c.followers)} followers? Fine, you're famous. Now stop pretending the bus factor isn't just you.`,
+      `${fmt(c.stars)} stars: proof that developers will click anything shiny, including your code.`,
+      `With ${fmt(c.forks)} forks out there, half the internet is running a slightly worse version of you.`
+    ] : c.stars >= 50 ? [
+      `${fmt(c.stars)} total stars. That's not clout, that's a polite nod in an elevator.`,
+      `${fmt(c.followers)} followers — about the size of a decent group chat that quietly muted you.`
+    ] : [
+      `${c.stars} total stars. Even your own alt account forgot to smash that button.`,
+      `${c.followers} followers — a loyal fanbase of recruiter bots and your cousin.`
+    ];
+    const closers = [
+      `Respect though: you ship in public, and that's more than most can say. Now go write a README. 💅`,
+      `Real talk: your Dev Impact Score is ${c.score}/100 — the roast is just love with better lighting. 🔥`,
+      `Keep building, ${c.first}. The internet needs more people brave enough to push to main on a Friday. 🚀`,
+      `Roast over. Your code is still better than my first forty projects. Don't tell anyone. 🤫`
+    ];
+    return `🔥 ${P(openers)} ${P(repoJabs)} ${P(langJabs)}\n\n${P(statJabs)} ${P(closers)}`;
+  }
+
+  if (mode === 'pitch') {
+    const intros = [
+      `I came across ${c.name} (@${c.login}) while scouting top ${c.lang} talent, and I had to reach out before someone else did.`,
+      `If you've been hunting for an engineer who ships in public, meet ${c.name} (@${c.login}) — ${c.archetype}.`,
+      c.bio ? `Quick intro to someone worth your calendar: ${c.name} (@${c.login}) — "${c.bio}"` : `Quick intro to someone worth your calendar: ${c.name} (@${c.login}), a ${c.lang} engineer with receipts.`
+    ];
+    const proofs = [
+      `Across ${c.repos} public repositories, ${c.first} has earned ${fmt(c.stars)} stars and ${fmt(c.forks)} forks — led by "${c.top}" (${fmt(c.topStars)}★${c.topDesc ? ': ' + c.topDesc : ''}). Core stack: ${c.langList}.`,
+      `Proof of work: "${c.top}" at ${fmt(c.topStars)}★, ${fmt(c.followers)} followers, ${c.years}+ years of consistent shipping, and a ${c.docs}% documentation habit that makes onboarding painless. Stack: ${c.langList}.`
+    ];
+    const closes = [
+      `With a Dev Impact Score of ${c.score}/100, ${c.first} is the rare mix of velocity and craft. Worth a 20-minute call this week?`,
+      `${c.first} doesn't just write ${c.lang} — they build things strangers star, fork, and depend on. I'd move fast on this one.`
+    ];
+    return `Subject: ${c.name} — ${c.lang} engineer with ${fmt(c.stars)}★ of public proof\n\nHi [Hiring Manager],\n\n${P(intros)}\n\n${P(proofs)}\n\n${P(closes)}\n\nBest,\nA very enthusiastic GitVibe Recruiter`;
+  }
+
+  // aura
+  const a = AURAS[c.lang] || { color: 'Nebula Violet', el: 'Aether', animal: 'Shape-shifting Fox', e: '🔮' };
+  const tier = tierOf(c.score)[0];
+  const reads = [
+    `The oracle sees "${c.top}" glowing at ${fmt(c.topStars)}★ at the center of your energy field, with ${c.langList} swirling around it like rival constellations.`,
+    `At the heart of your aura pulses "${c.top}" — ${fmt(c.topStars)} stars of crystallised intent — orbited by ${c.langList}.`,
+    `Your ${c.lang} runes hum in harmony with "${c.top}" (${fmt(c.topStars)}★). The ${fmt(c.followers)} souls who follow you can feel it.`
+  ];
+  const prophecies = [
+    `Within 90 days, a stranger will fork "${c.top}" and quietly change your destiny.`,
+    `A merge conflict approaches. Stay calm — your ${c.lang} runes will guide you through.`,
+    `Your next repo will earn ${fmt(Math.max(100, Math.round(c.topStars * 0.1)))} stars. The cosmos has spoken.`,
+    `Beware the Friday deploy — but fortune favours the ${c.lang} brave.`
+  ];
+  return `🔮 ${c.first}'s Code Aura is ${a.color} ${a.e}\n\nElement: ${a.el}\nSpirit animal: ${a.animal}\nAura strength: ${c.score}/100 (${tier})\n\n${P(reads)}\n\nProphecy: ${P(prophecies)} ✨`;
+}
+
+const cleanText = t => t.replace(/\*\*(.*?)\*\*/g, '$1').replace(/__(.*?)__/g, '$1').replace(/^#{1,6}\s*/gm, '').replace(/^[-*]\s+/gm, '• ').replace(/`/g, '').trim();
+
+function typeText(el, text) {
+  const token = ++state.typeToken;
+  state.typing = { el, text };
+  el.textContent = '';
+  el.classList.add('cursor');
+  let i = 0;
+  const step = () => {
+    if (token !== state.typeToken) return;
+    i = Math.min(text.length, i + 3);
+    el.textContent = text.slice(0, i);
+    if (i < text.length) setTimeout(step, 12);
+    else { el.classList.remove('cursor'); state.typing = null; }
+  };
+  step();
+}
+function finishTyping() {
+  if (state.typing) {
+    state.typeToken++;
+    state.typing.el.textContent = state.typing.text;
+    state.typing.el.classList.remove('cursor');
+    state.typing = null;
+  }
+}
+
+function setVibeBadge(src) {
+  const el = $('#vibeSrc'); if (!el) return;
+  if (src === 'ai') {
+    el.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" style="box-shadow:0 0 8px #34d399"></span> Live AI · Pollinations';
+    el.className = 'inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full border border-emerald-400/30 text-emerald-300 bg-emerald-400/10';
+  } else if (src === 'local') {
+    el.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block" style="box-shadow:0 0 8px #fbbf24"></span> Local Vibe Engine';
+    el.className = 'inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full border border-amber-400/30 text-amber-300 bg-amber-400/10';
+  } else {
+    el.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-cyan-300 inline-block spin"></span> Consulting…';
+    el.className = 'inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full border border-cyan-300/30 text-cyan-200 bg-cyan-300/10';
+  }
+}
+
+function updateTabs() {
+  $$('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === state.mode));
+}
+
+function showVibeLoading() {
+  const out = $('#vibeOut'); if (!out) return;
+  finishTyping();
+  setVibeBadge('loading');
+  out.classList.remove('cursor');
+  out.innerHTML = `<div class="space-y-3"><div class="skeleton h-4 w-[92%]"></div><div class="skeleton h-4 w-[78%]"></div><div class="skeleton h-4 w-[86%]"></div><div class="skeleton h-4 w-[60%]"></div><p class="text-xs font-mono text-slate-500 pt-1">Summoning the AI… (local engine kicks in after 4s)</p></div>`;
+}
+
+function showVibe(mode, animate = true) {
+  const v = state.vibe[mode]; const out = $('#vibeOut');
+  if (!v || !out) return;
+  setVibeBadge(v.src);
+  const txt = cleanText(v.text);
+  if (animate) typeText(out, txt); else { finishTyping(); out.textContent = txt; }
+}
+
+async function runVibe(mode, force = false) {
+  if (!state.current) return;
+  state.mode = mode; updateTabs();
+  if (!force && state.vibe[mode]) { showVibe(mode, true); return; }
+  if (state.pending[mode]) { showVibeLoading(); return; }
+
+  const { p, stats } = state.current;
+  if (force) state.nonce[mode] = (state.nonce[mode] || 0) + 1;
+  const nonce = state.nonce[mode] || 0;
+  const ctx = buildCtx(p, stats);
+  showVibeLoading();
+
+  const job = (async () => {
+    let text, src;
+    try { text = await aiGenerate(buildPrompt(mode, ctx, p, stats), Math.floor(Math.random() * 1e6) + nonce); src = 'ai'; }
+    catch (e) { console.warn('[GitVibe] AI fallback →', e.message); text = localGen(mode, ctx, nonce); src = 'local'; }
+    if (!state.current || state.current.p !== p) return;
+    state.vibe[mode] = { text, src };
+    if (state.mode === mode) showVibe(mode, true);
+  })();
+  state.pending[mode] = job;
+  try { await job; } finally { if (state.pending[mode] === job) delete state.pending[mode]; }
+}
+
+/* =========================================================================
+   RENDER
+   ========================================================================= */
+function skeletonHTML() {
+  const sk = (cls, h) => `<div class="${cls} ${GLASS} card p-6" style="min-height:${h}px"><div class="skeleton h-5 w-1/3 mb-5"></div><div class="skeleton h-4 w-full mb-3"></div><div class="skeleton h-4 w-5/6 mb-3"></div><div class="skeleton h-4 w-2/3 mb-6"></div><div class="skeleton h-24 w-full"></div></div>`;
+  return sk('lg:col-span-7', 300) + sk('lg:col-span-5', 300) + sk('lg:col-span-8', 340) + sk('lg:col-span-4', 340) + sk('lg:col-span-5', 300) + sk('lg:col-span-7', 300);
+}
+
+function render(p, s) {
+  const joined = new Date(p.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  const [tier, hire] = tierOf(s.score);
+  const cloutTxt = p.following === 0 ? '∞' : (s.clout >= 100 ? fmt(s.clout) : s.clout.toFixed(1)) + '×';
+  const cloutTier = p.following === 0 || s.clout >= 50 ? 'Legendary' : s.clout >= 10 ? 'Strong' : s.clout >= 2 ? 'Solid' : 'Growing';
+  const velTier = s.velocity >= 5000 ? 'Hypersonic' : s.velocity >= 500 ? 'Fast' : s.velocity >= 50 ? 'Steady' : 'Warming up';
+  const docTier = s.docs >= 85 ? 'Pristine' : s.docs >= 60 ? 'Solid' : s.docs >= 35 ? 'Patchy' : 'Mystery';
+  const top5 = s.langs.slice(0, 5);
+  const otherPct = Math.max(0, 100 - top5.reduce((a, l) => a + l.pct, 0));
+
+  const srcBadge = p.isMock
+    ? (p.mockKind === 'snapshot'
+        ? `<span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full border border-amber-400/30 text-amber-300 bg-amber-400/10"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Cached snapshot · offline-safe</span>`
+        : `<span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full border border-amber-400/30 text-amber-300 bg-amber-400/10"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Simulated data · API unavailable</span>`)
+    : `<span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full border border-emerald-400/30 text-emerald-300 bg-emerald-400/10"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400" style="box-shadow:0 0 8px #34d399"></span>Live GitHub data</span>`;
+
+  $('#statusBar').innerHTML = `<span class="text-sm text-slate-400 font-mono">Showing <a class="text-cyan-300 hover:underline" href="${esc(p.html_url)}" target="_blank" rel="noopener noreferrer">@${esc(p.login)}</a></span>${srcBadge}`;
+  $('#exportDate').textContent = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+  const chip = (icon, txt) => `<span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 px-3 py-1.5 rounded-full border border-white/10 bg-white/[0.04]"><i data-lucide="${icon}" class="w-3.5 h-3.5 text-cyan-300"></i>${txt}</span>`;
+
+  /* Card 1 — Identity */
+  const c1 = `
+  <article class="card ${GLASS} reveal lg:col-span-7 p-6 sm:p-8" style="animation-delay:.02s">
+    <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full pointer-events-none" style="background:radial-gradient(circle, rgba(0,240,255,.16), transparent 65%)"></div>
+    <div class="relative flex flex-col sm:flex-row gap-6 items-start">
+      <div class="avatar-ring shrink-0">
+        <img src="${esc(p.avatar)}" alt="${esc(p.login)} avatar" crossorigin="anonymous" data-login="${esc(p.login)}" onerror="avatarFallback(this)"
+          class="w-28 h-28 sm:w-32 sm:h-32 rounded-full object-cover block" style="border:4px solid #07090E;background:#0b0f17" />
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="text-[11px] font-mono uppercase tracking-[.22em] text-cyan-300/80 mb-1">01 · Identity</div>
+        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white break-words">${esc(p.name)}</h2>
+        <a href="${esc(p.html_url)}" target="_blank" rel="noopener noreferrer" class="font-mono text-cyan-300 hover:underline">@${esc(p.login)}</a>
+        <p class="mt-3 text-slate-300 leading-relaxed ${p.bio ? '' : 'italic text-slate-500'}">${p.bio ? esc(p.bio) : 'No bio — a mysterious developer who lets the commits do the talking.'}</p>
+        <div class="mt-4 flex flex-wrap gap-2">
+          ${p.location ? chip('map-pin', esc(p.location)) : ''}
+          ${chip('calendar', `Joined ${joined} · ${Math.max(1, Math.round(s.years))} yrs`)}
+          ${p.company ? chip('building-2', esc(p.company)) : ''}
+          ${chip('users', `${fmt(p.followers)} followers · ${fmt(p.following)} following`)}
+        </div>
+      </div>
+    </div>
+    <div class="relative mt-6 rounded-2xl p-4 sm:p-5 border border-cyan-300/25" style="background:linear-gradient(120deg, rgba(0,240,255,.09), rgba(37,99,235,.12));box-shadow:0 0 40px -14px rgba(0,240,255,.5)">
+      <div class="text-[11px] font-mono uppercase tracking-[.2em] text-cyan-200/70">Developer Archetype</div>
+      <div class="mt-1 text-xl sm:text-2xl font-extrabold text-white">${esc(s.arch.label)}</div>
+      <p class="mt-1 text-sm text-slate-300">${esc(s.arch.desc)}</p>
+    </div>
+  </article>`;
+
+  /* Card 3 — Score (placed 2nd in grid) */
+  const C = 2 * Math.PI * 68;
+  const c3 = `
+  <article class="card ${GLASS} reveal lg:col-span-5 p-6 sm:p-7" style="animation-delay:.1s">
+    <div class="flex items-center justify-between">
+      <div class="text-[11px] font-mono uppercase tracking-[.22em] text-cyan-300/80">03 · Impact Score</div>
+      <span class="text-[11px] font-mono px-2.5 py-1 rounded-full border border-white/10 text-slate-300 bg-white/[0.04]">Hireability: <b class="text-cyan-300">${hire}</b></span>
+    </div>
+    <div class="mt-4 flex items-center gap-5">
+      <div class="relative w-40 h-40 shrink-0">
+        <svg viewBox="0 0 160 160" class="w-40 h-40">
+          <defs><linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00F0FF"/><stop offset="1" stop-color="#2563EB"/></linearGradient></defs>
+          <circle cx="80" cy="80" r="68" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="12"/>
+          <circle id="gaugeArc" cx="80" cy="80" r="68" fill="none" stroke="url(#gaugeGrad)" stroke-width="12" stroke-linecap="round"
+            stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${C.toFixed(2)}" data-offset="${(C * (1 - s.score / 100)).toFixed(2)}" transform="rotate(-90 80 80)"
+            style="transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 8px rgba(0,240,255,.7))"/>
+        </svg>
+        <div class="absolute inset-0 grid place-items-center text-center">
+          <div>
+            <div class="text-5xl font-black text-white leading-none" data-count="${s.score}">0</div>
+            <div class="text-[10px] font-mono uppercase tracking-widest text-slate-400 mt-1">/ 100</div>
+          </div>
+        </div>
+      </div>
+      <div class="min-w-0">
+        <div class="text-lg font-extrabold text-white leading-tight">${tier}</div>
+        <p class="text-xs text-slate-400 mt-1 leading-relaxed">Weighted from followers, stars, repo volume, recent activity &amp; documentation.</p>
+      </div>
+    </div>
+    <div class="mt-5 grid grid-cols-3 gap-2.5">
+      ${[['Clout Ratio', cloutTxt, cloutTier, 'trending-up'], ['Star Velocity', fmt(s.velocity) + '/yr', velTier, 'zap'], ['Docs Score', s.docs + '%', docTier, 'book-open']].map(([l, v, t, ic]) => `
+        <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-center">
+          <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400 flex items-center justify-center gap-1"><i data-lucide="${ic}" class="w-3 h-3 text-cyan-300"></i>${l}</div>
+          <div class="mt-1 text-lg font-extrabold text-white">${v}</div>
+          <div class="text-[10px] text-cyan-300/90 font-semibold">${t}</div>
+        </div>`).join('')}
+    </div>
+  </article>`;
+
+  /* Card 2 — AI Vibe Engine */
+  const tabs = [['roast', '🔥 Brutal Roast'], ['pitch', '💼 Recruiter Pitch'], ['aura', '🔮 Code Aura']];
+  const c2 = `
+  <article class="card ${GLASS} reveal lg:col-span-8 p-6 sm:p-7 flex flex-col" style="animation-delay:.18s">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-8 h-8 rounded-xl grid place-items-center border border-cyan-300/30 bg-cyan-300/10"><i data-lucide="sparkles" class="w-4 h-4 text-cyan-300"></i></span>
+        <div>
+          <div class="text-[11px] font-mono uppercase tracking-[.22em] text-cyan-300/80">02 · AI Vibe Engine</div>
+        </div>
+      </div>
+      <span id="vibeSrc"></span>
+    </div>
+    <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
+      ${tabs.map(([m, l]) => `<button data-mode="${m}" class="tab-btn px-3 py-2.5 rounded-xl border border-white/10 bg-white/[0.03] text-sm font-semibold text-slate-300 hover:border-cyan-300/40">${l}</button>`).join('')}
+    </div>
+    <div class="mt-4 flex-1 rounded-2xl border border-white/10 p-5" style="background:rgba(0,0,0,.28);min-height:230px">
+      <div id="vibeOut" class="whitespace-pre-wrap text-[15px] leading-relaxed text-slate-100"></div>
+    </div>
+    <div class="mt-4 flex flex-wrap gap-2.5" data-html2canvas-ignore="true">
+      <button id="copyVibe" class="btn-ghost inline-flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-xl border border-white/10 bg-white/[0.04]"><i data-lucide="copy" class="w-4 h-4 text-cyan-300"></i> Copy Text</button>
+      <button id="regenVibe" class="btn-ghost inline-flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-xl border border-white/10 bg-white/[0.04]"><i data-lucide="refresh-cw" class="w-4 h-4 text-cyan-300"></i> Regenerate</button>
+    </div>
+  </article>`;
+
+  /* Card 6 — Metrics */
+  const metric = (emoji, label, val) => `
+    <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-4 flex flex-col justify-between">
+      <div class="text-2xl">${emoji}</div>
+      <div>
+        <div class="mt-3 text-2xl sm:text-3xl font-black text-white tabular-nums" data-count="${val}" data-full="1">0</div>
+        <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400 mt-0.5">${label}</div>
+      </div>
+    </div>`;
+  const c6 = `
+  <article class="card ${GLASS} reveal lg:col-span-4 p-6 flex flex-col" style="animation-delay:.26s">
+    <div class="text-[11px] font-mono uppercase tracking-[.22em] text-cyan-300/80 mb-4">06 · Quick Metrics</div>
+    <div class="grid grid-cols-2 gap-3 flex-1">
+      ${metric('⭐', 'Total Stars', s.stars)}${metric('🍴', 'Total Forks', s.forks)}
+      ${metric('📦', 'Public Repos', p.public_repos)}${metric('👥', 'Followers', p.followers)}
+    </div>
+  </article>`;
+
+  /* Card 4 — Tech DNA */
+  const c4 = `
+  <article class="card ${GLASS} reveal lg:col-span-5 p-6 sm:p-7" style="animation-delay:.34s">
+    <div class="flex items-center justify-between">
+      <div class="text-[11px] font-mono uppercase tracking-[.22em] text-cyan-300/80">04 · Tech Stack DNA</div>
+      <span class="text-[11px] font-mono text-slate-400">${s.langs.length} language${s.langs.length === 1 ? '' : 's'}</span>
+    </div>
+    ${top5.length ? `
+    <div class="mt-4 flex h-2.5 rounded-full overflow-hidden bg-white/5">
+      ${top5.map(l => `<div style="width:${l.pct}%;background:${langColor(l.name)}"></div>`).join('')}
+      ${otherPct > 0 ? `<div style="width:${otherPct}%;background:rgba(255,255,255,.15)"></div>` : ''}
+    </div>
+    <div class="mt-5 space-y-4">
+      ${top5.map((l, i) => `
+        <div>
+          <div class="flex items-center justify-between text-sm mb-1.5">
+            <span class="flex items-center gap-2 font-semibold text-slate-100"><span class="w-2.5 h-2.5 rounded-full" style="background:${langColor(l.name)};box-shadow:0 0 10px -1px ${langColor(l.name)}"></span>${esc(l.name)}</span>
+            <span class="font-mono text-slate-300">${l.pct.toFixed(1)}%</span>
+          </div>
+          <div class="h-2 rounded-full bg-white/[0.06] overflow-hidden">
+            <div class="lang-bar h-full rounded-full" data-w="${l.pct.toFixed(2)}" style="width:0%;background:${langColor(l.name)};box-shadow:0 0 12px -2px ${langColor(l.name)};transition:width 1.2s cubic-bezier(.2,.8,.2,1) ${(i * 0.1).toFixed(1)}s"></div>
+          </div>
+        </div>`).join('')}
+    </div>` : `<p class="mt-6 text-sm text-slate-400">No language data detected — this dev writes in pure vibes.</p>`}
+  </article>`;
+
+  /* Card 5 — Crown Jewels */
+  const medals = ['🥇', '🥈', '🥉'];
+  const c5 = `
+  <article class="card ${GLASS} reveal lg:col-span-7 p-6 sm:p-7" style="animation-delay:.42s">
+    <div class="flex items-center justify-between">
+      <div class="text-[11px] font-mono uppercase tracking-[.22em] text-cyan-300/80">05 · Crown Jewel Repositories</div>
+      <i data-lucide="gem" class="w-4 h-4 text-cyan-300"></i>
+    </div>
+    <div class="mt-4 space-y-3">
+      ${s.top.length ? s.top.map((r, i) => `
+        <a href="${esc(r.html_url)}" target="_blank" rel="noopener noreferrer" class="group flex gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 hover:border-cyan-300/40 hover:bg-white/[0.06] transition">
+          <div class="text-2xl leading-none pt-0.5">${medals[i]}</div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="font-mono font-bold text-cyan-200 truncate group-hover:underline">${esc(r.name)}</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-500 group-hover:text-cyan-300 shrink-0"></i>
+            </div>
+            <p class="text-sm text-slate-400 mt-1 line-clamp-2">${r.description ? esc(r.description) : '<span class="italic">No description — the code speaks for itself.</span>'}</p>
+            <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400/10 border border-amber-400/25 text-amber-300 font-semibold">⭐ ${full(r.stargazers_count)}</span>
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/10 text-slate-300 font-semibold">🍴 ${full(r.forks_count)}</span>
+              ${r.language ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/10 text-slate-200 font-medium"><span class="w-2 h-2 rounded-full" style="background:${langColor(r.language)}"></span>${esc(r.language)}</span>` : ''}
+            </div>
+          </div>
+        </a>`).join('') : `<p class="text-sm text-slate-400">No public repositories yet — a blank canvas full of potential.</p>`}
+    </div>
+  </article>`;
+
+  $('#bento').innerHTML = c1 + c3 + c2 + c6 + c4 + c5;
+  lucide.createIcons();
+  updateTabs();
+  setVibeBadge('loading');
+
+  // animations
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const arc = $('#gaugeArc'); if (arc) arc.style.strokeDashoffset = arc.dataset.offset;
+    $$('.lang-bar').forEach(b => b.style.width = b.dataset.w + '%');
+    $$('[data-count]').forEach(el => countUp(el, Number(el.dataset.count), 1300));
+  }));
+
+  $$('.preset-pill').forEach(b => b.classList.toggle('active', b.dataset.preset.toLowerCase() === p.login.toLowerCase()));
+}
+
+function countUp(el, to, dur) {
+  const start = performance.now();
+  const f = el.dataset.full ? full : (n => String(n));
+  const step = now => {
+    const k = Math.min(1, (now - start) / dur);
+    const e = 1 - Math.pow(1 - k, 4);
+    el.textContent = f(Math.round(to * e));
+    if (k < 1) requestAnimationFrame(step); else el.textContent = f(to);
+  };
+  requestAnimationFrame(step);
+}
+function finalizeCounters() {
+  $$('[data-count]').forEach(el => { const to = Number(el.dataset.count); el.textContent = el.dataset.full ? full(to) : String(to); });
+  const arc = $('#gaugeArc'); if (arc) arc.style.strokeDashoffset = arc.dataset.offset;
+  $$('.lang-bar').forEach(b => b.style.width = b.dataset.w + '%');
+}
+
+/* =========================================================================
+   ORCHESTRATION
+   ========================================================================= */
+const USER_RE = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
+
+function setGenLoading(on) {
+  $('#genSpin').classList.toggle('hidden', !on);
+  $('#genLabel').textContent = on ? 'Analyzing…' : 'Generate GitVibe ⚡';
+  $('#genBtn').disabled = on;
+}
+
+async function runProfile(raw, opts = {}) {
+  const username = String(raw || '').trim().replace(/^@/, '').replace(/^https?:\/\/github\.com\//i, '').replace(/\/.*$/, '');
+  if (!username) { toast('Type a GitHub username first 👀', 'warn'); $('#usernameInput').focus(); return; }
+  if (!USER_RE.test(username)) { toast('That doesn\'t look like a valid GitHub username.', 'error'); return; }
+  if (state.busy) { toast('Hold on — still crunching the last one…', 'info', 1800); return; }
+
+  state.busy = true; setGenLoading(true);
+  const prev = state.current;
+  $('#bento').innerHTML = skeletonHTML();
+  $('#statusBar').innerHTML = `<span class="text-sm text-slate-400 font-mono inline-flex items-center gap-2"><i data-lucide="loader-2" class="w-4 h-4 spin text-cyan-300"></i> Fetching @${esc(username)}…</span>`;
+  lucide.createIcons();
+  if (opts.scroll) $('#results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  try {
+    const [p] = await Promise.all([loadProfile(username), sleep(550)]);
+    const stats = analyze(p);
+    state.current = { p, stats };
+    state.vibe = {}; state.pending = {}; state.nonce = {}; state.mode = 'roast';
+    $('#usernameInput').value = p.login;
+    render(p, stats);
+    try { history.replaceState(null, '', `?u=${encodeURIComponent(p.login)}`); } catch (_) {}
+    if (p.isMock) toast(p.mockKind === 'snapshot' ? `Showing cached snapshot for @${p.login} (GitHub API unavailable or rate-limited).` : `GitHub API unavailable — generated demo data for @${p.login}.`, 'warn', 4800);
+    else toast(`Loaded @${p.login} live from GitHub ⚡`, 'success');
+    runVibe('roast');
+  } catch (e) {
+    if (e instanceof NotFoundError) toast(`No GitHub user named "${username}" exists. Try another!`, 'error', 4500);
+    else toast('Something went sideways. Please try again.', 'error');
+    if (prev) { state.current = prev; render(prev.p, prev.stats); showVibe(state.mode, false); }
+    else { state.busy = false; setGenLoading(false); return runProfile('shadcn'); }
+  } finally {
+    state.busy = false; setGenLoading(false);
+  }
+}
+
+/* =========================================================================
+   EXPORT & SHARE
+   ========================================================================= */
+async function exportPng() {
+  if (!state.current) return;
+  const btn = $('#btnExport'); const label = btn.querySelector('span');
+  const orig = label.textContent;
+  btn.disabled = true; btn.style.opacity = '.75'; label.textContent = 'Rendering…';
+  toast('Rendering your Bento card in HD…', 'info', 2200);
+  try {
+    finishTyping(); finalizeCounters();
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    await sleep(250);
+    const canvas = await html2canvas($('#bentoExport'), {
+      backgroundColor: '#07090E', scale: 2, useCORS: true, logging: false,
+      onclone: doc => {
+        const st = doc.createElement('style');
+        st.textContent = '*{animation:none!important;transition:none!important}.reveal{opacity:1!important;transform:none!important}.card::before{display:none!important}';
+        doc.head.appendChild(st);
+      }
+    });
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url; a.download = `gitvibe-${state.current.p.login}.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+    toast(`Saved gitvibe-${state.current.p.login}.png 📸`, 'success');
+    confetti({ particleCount: 140, spread: 80, origin: { y: .7 }, colors: ['#00F0FF', '#2563EB', '#ffffff', '#7dd3fc'] });
+  } catch (e) {
+    console.error(e);
+    toast('Export failed (image blocked by browser). Try again or use a screenshot.', 'error', 4500);
+  } finally {
+    btn.disabled = false; btn.style.opacity = ''; label.textContent = orig;
+  }
+}
+
+async function shareLink() {
+  if (!state.current) return;
+  const url = `${location.origin === 'null' ? '' : location.origin}${location.pathname}?u=${encodeURIComponent(state.current.p.login)}`;
+  const ok = await copyToClipboard(url);
+  toast(ok ? 'Share link copied to clipboard 🔗' : 'Could not copy link', ok ? 'success' : 'error');
+}
+
+/* =========================================================================
+   BATTLE MODE
+   ========================================================================= */
+function openBattle() {
+  if (!state.current) { toast('Generate a profile first!', 'warn'); return; }
+  const m = $('#battleModal');
+  m.classList.remove('hidden'); m.classList.add('flex');
+  $('#battleResult').innerHTML = '';
+  const cur = state.current.p.login.toLowerCase();
+  $('#battleQuick').innerHTML = `<span class="text-xs font-mono uppercase tracking-widest text-slate-500 self-center mr-1">Quick rivals</span>` +
+    PRESET_LIST.filter(n => n !== cur).map(n => `<button type="button" data-rival="${n}" class="btn-ghost font-mono text-xs px-3 py-1.5 rounded-full border border-white/10 bg-white/[0.04] text-slate-200">@${n}</button>`).join('');
+  setTimeout(() => $('#battleInput').focus(), 80);
+}
+function closeBattle() { const m = $('#battleModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+async function runBattle(raw) {
+  const opp = String(raw || '').trim().replace(/^@/, '');
+  if (!opp) { toast('Enter a rival username!', 'warn'); return; }
+  if (!USER_RE.test(opp)) { toast('Invalid GitHub username.', 'error'); return; }
+  if (opp.toLowerCase() === state.current.p.login.toLowerCase()) { toast('You can\'t battle yourself… pick a rival! 😅', 'warn'); return; }
+
+  const go = $('#battleGoLabel'); const btn = $('#battleGo');
+  btn.disabled = true; go.textContent = 'Fighting…';
+  $('#battleResult').innerHTML = `<div class="space-y-3"><div class="skeleton h-16 w-full"></div><div class="skeleton h-10 w-full"></div><div class="skeleton h-10 w-full"></div><div class="skeleton h-10 w-full"></div></div>`;
+  try {
+    const [pB] = await Promise.all([loadProfile(opp), sleep(500)]);
+    const sB = analyze(pB);
+    const A = state.current;
+    if (pB.isMock) toast(`Using ${pB.mockKind === 'snapshot' ? 'cached' : 'simulated'} data for @${pB.login} (API unavailable).`, 'warn', 3800);
+
+    const cats = [
+      ['🏆', 'Dev Impact Score', A.stats.score, sB.score, String],
+      ['⭐', 'Total Stars', A.stats.stars, sB.stars, fmt],
+      ['👥', 'Followers', A.p.followers, pB.followers, fmt],
+      ['🍴', 'Total Forks', A.stats.forks, sB.forks, fmt],
+      ['📦', 'Public Repos', A.p.public_repos, pB.public_repos, fmt],
+      ['🚀', 'Star Velocity /yr', Math.round(A.stats.velocity), Math.round(sB.velocity), fmt],
+      ['📚', 'Docs Score', A.stats.docs, sB.docs, v => v + '%']
+    ];
+    let wa = 0, wb = 0;
+    cats.forEach(c => { if (c[2] > c[3]) wa++; else if (c[3] > c[2]) wb++; });
+    let winner = wa > wb ? 'A' : wb > wa ? 'B' : (A.stats.score > sB.score ? 'A' : sB.score > A.stats.score ? 'B' : 'T');
+    const nameA = A.p.name || A.p.login, nameB = pB.name || pB.login;
+
+    const side = (p, win) => `
+      <div class="flex-1 min-w-0 text-center">
+        <div class="inline-block avatar-ring" style="${win ? '' : 'animation:none;box-shadow:none;background:rgba(255,255,255,.15)'}"><img src="${esc(p.avatar)}" crossorigin="anonymous" data-login="${esc(p.login)}" onerror="avatarFallback(this)" class="w-16 h-16 rounded-full object-cover block" style="border:3px solid #0b0f17"></div>
+        <div class="mt-2 font-extrabold text-white truncate">${esc(p.name || p.login)}</div>
+        <div class="font-mono text-xs text-cyan-300 truncate">@${esc(p.login)}</div>
+      </div>`;
+
+    const rows = cats.map(([ic, label, a, b, f], i) => {
+      const tot = Math.max(1, a + b); const pa = a / tot * 100;
+      const aw = a > b, bw = b > a;
+      return `
+      <div class="py-3 border-b border-white/5 last:border-0" style="opacity:0;animation:fadeUp .5s ${0.08 * i}s forwards">
+        <div class="flex items-center justify-between text-sm">
+          <span class="w-1/4 text-left font-mono font-bold ${aw ? 'text-cyan-300' : 'text-slate-400'}">${f(a)} ${aw ? '👑' : ''}</span>
+          <span class="flex-1 text-center text-xs text-slate-300 font-semibold">${ic} ${label}</span>
+          <span class="w-1/4 text-right font-mono font-bold ${bw ? 'text-cyan-300' : 'text-slate-400'}">${bw ? '👑' : ''} ${f(b)}</span>
+        </div>
+        <div class="mt-2 flex h-1.5 rounded-full overflow-hidden bg-white/5 gap-0.5">
+          <div style="width:${pa}%;background:${aw ? 'linear-gradient(90deg,#00F0FF,#2563EB)' : 'rgba(255,255,255,.2)'}"></div>
+          <div style="width:${100 - pa}%;background:${bw ? 'linear-gradient(90deg,#2563EB,#00F0FF)' : 'rgba(255,255,255,.2)'}"></div>
+        </div>
+      </div>`;
+    }).join('');
+
+    const verdict = winner === 'T'
+      ? `<div class="mt-5 rounded-2xl p-4 text-center border border-white/15 bg-white/[0.04]"><div class="text-2xl">🤝</div><div class="font-extrabold text-white text-lg">It's a perfect draw!</div><div class="text-sm text-slate-400">Both devs are evenly matched at ${wa}–${wb}.</div></div>`
+      : `<div class="mt-5 rounded-2xl p-4 text-center border border-cyan-300/30" style="background:linear-gradient(120deg,rgba(0,240,255,.12),rgba(37,99,235,.16));box-shadow:0 0 40px -12px rgba(0,240,255,.6)"><div class="text-3xl">🏆</div><div class="font-extrabold text-white text-xl">${esc(winner === 'A' ? nameA : nameB)} wins!</div><div class="text-sm text-cyan-200/80">Took ${winner === 'A' ? wa : wb} of ${cats.length} categories (${wa}–${wb}) · Impact ${A.stats.score} vs ${sB.score}</div></div>`;
+
+    $('#battleResult').innerHTML = `
+      <div class="flex items-center gap-3">${side(A.p, winner === 'A' || winner === 'T')}<div class="text-2xl font-black text-slate-500">VS</div>${side(pB, winner === 'B' || winner === 'T')}</div>
+      <div class="mt-4">${rows}</div>${verdict}`;
+    lucide.createIcons();
+    if (winner !== 'T') setTimeout(() => confetti({ particleCount: 120, spread: 90, origin: { y: .55 }, colors: ['#00F0FF', '#2563EB', '#fff'], zIndex: 100 }), 450);
+  } catch (e) {
+    if (e instanceof NotFoundError) toast(`No GitHub user named "${opp}".`, 'error');
+    else toast('Battle failed to start. Try again.', 'error');
+    $('#battleResult').innerHTML = '';
+  } finally {
+    btn.disabled = false; go.textContent = 'Fight! 🥊';
+  }
+}
+
+/* =========================================================================
+   INIT
+   ========================================================================= */
+document.addEventListener('DOMContentLoaded', () => {
+  lucide.createIcons();
+  $('#bento').innerHTML = skeletonHTML();
+
+  $('#searchForm').addEventListener('submit', e => { e.preventDefault(); runProfile($('#usernameInput').value, { scroll: true }); });
+
+  $$('[data-preset]').forEach(b => b.addEventListener('click', () => runProfile(b.dataset.preset, { scroll: true })));
+
+  $('#demoBtn').addEventListener('click', () => {
+    const cur = state.current ? state.current.p.login.toLowerCase() : '';
+    const choices = PRESET_LIST.filter(n => n !== cur);
+    const pickName = choices[Math.floor(Math.random() * choices.length)];
+    confetti({ particleCount: 70, spread: 70, origin: { y: .35 }, colors: ['#00F0FF', '#2563EB', '#fff'] });
+    runProfile(pickName, { scroll: true });
+  });
+
+  $('#btnExport').addEventListener('click', exportPng);
+  $('#btnShare').addEventListener('click', shareLink);
+  $('#btnBattle').addEventListener('click', openBattle);
+  $('#battleClose').addEventListener('click', closeBattle);
+  $('#battleBackdrop').addEventListener('click', closeBattle);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBattle(); });
+  $('#battleForm').addEventListener('submit', e => { e.preventDefault(); runBattle($('#battleInput').value); });
+  $('#battleQuick').addEventListener('click', e => {
+    const b = e.target.closest('[data-rival]'); if (!b) return;
+    $('#battleInput').value = b.dataset.rival; runBattle(b.dataset.rival);
+  });
+
+  // Bento delegated interactions
+  const bento = $('#bento');
+  bento.addEventListener('click', async e => {
+    const tab = e.target.closest('.tab-btn');
+    if (tab) { runVibe(tab.dataset.mode); return; }
+    if (e.target.closest('#regenVibe')) {
+      if (state.pending[state.mode]) { toast('Already cooking a fresh one…', 'info', 1500); return; }
+      toast('Regenerating vibes… 🎲', 'info', 1500);
+      runVibe(state.mode, true); return;
+    }
+    if (e.target.closest('#copyVibe')) {
+      const v = state.vibe[state.mode];
+      if (!v) { toast('Nothing to copy yet — wait for the vibe!', 'warn'); return; }
+      const ok = await copyToClipboard(cleanText(v.text));
+      toast(ok ? 'Copied to clipboard ✅' : 'Copy failed', ok ? 'success' : 'error');
+    }
+  });
+  bento.addEventListener('mousemove', e => {
+    const c = e.target.closest('.card'); if (!c) return;
+    const r = c.getBoundingClientRect();
+    c.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  });
+
+  // Initial load: ?u= param or shadcn so the screen is never empty
+  const q = new URLSearchParams(location.search).get('u');
+  runProfile(q && USER_RE.test(q) ? q : 'shadcn');
+});
+</script>
+</body>
+</html>
